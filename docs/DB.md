@@ -1,0 +1,4 @@
+# Database
+
+- PostgreSQL
+- Prisma ORM

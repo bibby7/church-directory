@@ -1,0 +1,27 @@
+version: "3.8"
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: church
+      POSTGRES_USER: church
+      POSTGRES_PASSWORD: churchpass
+    ports:
+      - "5432:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  app:
+    build: .
+    environment:
+      - DATABASE_URL=postgresql://church:churchpass@db:5432/church
+      - PORT=3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - db
+    restart: unless-stopped
+
+volumes:
+  dbdata:

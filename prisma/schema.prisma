@@ -1,0 +1,142 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum MembershipStatus {
+  active
+  inactive
+  left
+  deceased
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  AUDITOR
+  LOCATION_ADMIN
+  LOCATION_STAFF
+  VOLUNTEER
+}
+
+model Location {
+  id        String   @id @default(cuid())
+  name      String
+  city      String
+  state     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members   Member[]
+  users     User[]
+  groups    Group[]
+}
+
+model User {
+  id         String   @id @default(cuid())
+  email      String   @unique
+  name       String
+  role       UserRole
+  locationId String?
+  location   Location? @relation(fields: [locationId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Member {
+  id                String   @id @default(cuid())
+  firstName         String
+  lastName          String
+  gender            String?
+  dateOfBirth       DateTime?
+  email             String?
+  phone             String?
+  address           String?
+  city              String?
+  state             String?
+  zip               String?
+
+  membershipStatus  MembershipStatus @default(active)
+  joinedAt          DateTime
+  leftAt            DateTime?
+  reasonForLeaving  String?
+  baptized          Boolean @default(false)
+  maritalStatus     String?
+  notes             String?
+
+  locationId        String
+  location          Location @relation(fields: [locationId], references: [id])
+
+  rolesHeld         RoleHeld[]
+  attendances       Attendance[]
+  groups            MemberGroup[]
+
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  deletedAt         DateTime?
+}
+
+model RoleHeld {
+  id        String   @id @default(cuid())
+  roleName  String
+  startDate DateTime
+  endDate   DateTime?
+  active    Boolean  @default(true)
+  notes     String?
+
+  memberId  String
+  member    Member   @relation(fields: [memberId], references: [id])
+}
+
+model Attendance {
+  id          String   @id @default(cuid())
+  date        DateTime
+  serviceType String?
+  locationId  String
+  location    Location @relation(fields: [locationId], references: [id])
+
+  memberId    String
+  member      Member @relation(fields: [memberId], references: [id])
+}
+
+model Group {
+  id          String   @id @default(cuid())
+  name        String
+  meetingTime String?
+  notes       String?
+
+  leaderId    String?
+  leader      Member? @relation(fields: [leaderId], references: [id])
+
+  locationId  String
+  location    Location @relation(fields: [locationId], references: [id])
+
+  members     MemberGroup[]
+}
+
+model MemberGroup {
+  id        String @id @default(cuid())
+  memberId  String
+  groupId   String
+  joinedAt  DateTime
+  leftAt    DateTime?
+
+  member    Member @relation(fields: [memberId], references: [id])
+  group     Group  @relation(fields: [groupId], references: [id])
+
+  @@unique([memberId, groupId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  entity    String
+  entityId  String
+  data      Json?
+  createdAt DateTime @default(now())
+}
